@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Weather App</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🌤️</text></svg>">
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    h1 {
+      margin-top: 48px;
+      color: #22223b;
+      letter-spacing: 1px;
+      font-size: 2.5rem;
+      text-shadow: 0 2px 8px rgba(102,166,255,0.12);
+    }
+    .weather {
+      margin-top: 28px;
+      background: rgba(255,255,255,0.95);
+      border-radius: 18px;
+      box-shadow: 0 8px 32px rgba(102,166,255,0.18);
+      padding: 32px 40px;
+      display: inline-block;
+      min-width: 260px;
+      max-width: 95vw;
+      animation: fadeIn 0.7s;
+      transition: box-shadow 0.2s;
+    }
+    .weather:hover {
+      box-shadow: 0 12px 40px rgba(102,166,255,0.28);
+    }
+    #cityInput {
+      padding: 12px 18px;
+      border: 1.5px solid #a0c4ff;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      width: 220px;
+      margin-right: 10px;
+      outline: none;
+      transition: border 0.2s, box-shadow 0.2s;
+      box-shadow: 0 2px 8px rgba(102,166,255,0.08);
+    }
+    #cityInput:focus {
+      border: 2px solid #4361ee;
+      box-shadow: 0 4px 16px rgba(67,97,238,0.12);
+    }
+    button {
+      padding: 12px 26px;
+      background: linear-gradient(90deg, #4361ee 0%, #66a6ff 100%);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(67,97,238,0.10);
+      transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+    }
+    button:hover {
+      background: linear-gradient(90deg, #274690 0%, #66a6ff 100%);
+      box-shadow: 0 4px 16px rgba(67,97,238,0.18);
+      transform: translateY(-2px) scale(1.03);
+    }
+    .error {
+      color: #d8000c;
+      margin-top: 18px;
+      font-weight: bold;
+      background: #fff0f3;
+      border-radius: 6px;
+      padding: 8px 16px;
+      display: inline-block;
+      box-shadow: 0 2px 8px rgba(216,0,12,0.06);
+    }
+    .weather h2 {
+      margin: 0 0 8px 0;
+      font-size: 2rem;
+      color: #274690;
+    }
+    .weather p {
+      margin: 10px 0;
+      font-size: 1.1rem;
+      color: #22223b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .weather p:not(:first-child) {
+      border-top: 1px solid rgba(102,166,255,0.1);
+      padding-top: 10px;
+    }
+    
+    @media (max-width: 600px) {
+      .weather {
+        padding: 18px 6px;
+      }
+      #cityInput {
+        width: 120px;
+        font-size: 1rem;
+      }
+      button {
+        padding: 10px 14px;
+        font-size: 1rem;
+      }
+      h1 {
+        font-size: 2rem;
+      }
+      .weather p {
+        font-size: 0.9rem;
+      }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(30px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+  </style>
+</head>
+<body>
+  <h1>Weather App </h1>
+
+  <input type="text" id="cityInput" placeholder="Enter city name" required>
+  <button onclick="getWeather()">Get Weather</button>
+
+  <div id="result"></div>
+
+  <script>
+    async function getWeather() {
+      const city = document.getElementById("cityInput").value.trim();
+      const resultDiv = document.getElementById("result");
+      resultDiv.innerHTML = ""; // Clear previous results
+
+      if (!city) {
+        resultDiv.innerHTML = "<p class='error'>Please enter a city name.</p>";
+        return;
+      }
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/weather", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ city })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          resultDiv.innerHTML = `<p class="error">${errorData.detail}</p>`;
+          return;
+        }
+
+        const data = await response.json();
+
+        resultDiv.innerHTML = `
+          <div class="weather">
+            <h2>${data.city} (${data.sys.country})</h2>
+            <p><strong>${data.main.temp}°C</strong></p>
+            <p>Feels like: ${data.main.feels_like}°C</p>
+            <p>${data.weather[0].main} - ${data.weather[0].description}</p>
+            <p>💧 Humidity: ${data.main.humidity}%</p>
+            <p>🌬 Wind Speed: ${data.wind.speed} m/s</p>
+            <p>🌬 Wind Direction: ${data.wind.deg}°</p>
+            <p>🌬 Wind Gusts: ${data.wind.gust} m/s</p>
+            <p>👁 Visibility: ${data.visibility / 1000} km</p>
+            <p>☁ Cloud Cover: ${data.clouds.all}%</p>
+            <p>🌡 Pressure: ${data.main.pressure} hPa</p>
+            <p>📍 Coordinates: ${data.coord.lat}°N, ${data.coord.lon}°E</p>
+            <p>🌅 Sunrise: ${new Date(data.sys.sunrise * 1000).toLocaleTimeString()}</p>
+            <p>🌇 Sunset: ${new Date(data.sys.sunset * 1000).toLocaleTimeString()}</p>
+          </div>
+        `;
+      } catch (error) {
+        resultDiv.innerHTML = `<p class="error">Error fetching weather data.</p>`;
+      }
+    }
+  </script>
+</body>
+</html>
+
